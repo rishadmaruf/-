@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidDistrict(d) {
+      return d is string && d in ['uttara', 'mirpur', 'gulshan', 'gabtoli', 'karwan', 'fdc', 'kamalapur', 'newmarket', 'tsc', 'motijheel', 'olddhaka', 'sadarghat'];
+    }
+    function isValidBadgeTier(t) {
+      return t is string && t in ['bronze', 'silver', 'gold', 'diamond'];
+    }
+    function isValidMiniGame(g) {
+      return g is string && g in ['thief', 'tea', 'math', 'delivery', 'timing', 'scanner', 'metro', 'sorting', 'match'];
+    }
+
+    // Entity validation blueprints
+    function isValidPublicProfile(d) {
+      return d.uid is string && isValidId(d.uid) && d.uid == request.auth.uid
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 32
+        && d.level is number && d.level >= 1 && d.level <= 999
+        && d.rankTitle is string && d.rankTitle.size() >= 1 && d.rankTitle.size() <= 40
+        && d.points is number && d.points >= 0 && d.points <= 1000000000
+        && d.weeklyPoints is number && d.weeklyPoints >= 0 && d.weeklyPoints <= 1000000000
+        && d.bestScore is number && d.bestScore >= 0 && d.bestScore <= 100000000
+        && d.gamesPlayed is number && d.gamesPlayed >= 0 && d.gamesPlayed <= 1000000
+        && isValidDistrict(d.district)
+        && isValidBadgeTier(d.badgeTier)
+        && d.totalDonated is number && d.totalDonated >= 0 && d.totalDonated <= 1000000000
+        && d.businessesCount is number && d.businessesCount >= 0 && d.businessesCount <= 100
+        && (!('bossReachedDay' in d) || (d.bossReachedDay is number && d.bossReachedDay >= 1 && d.bossReachedDay <= 100000))
+        && d.updatedAt == request.time;
+    }
+
+    function isValidAddaMessage(d) {
+      return d.senderUid is string && isValidId(d.senderUid) && d.senderUid == request.auth.uid
+        && d.senderName is string && d.senderName.size() >= 1 && d.senderName.size() <= 32
+        && d.senderLevel is number && d.senderLevel >= 1 && d.senderLevel <= 999
+        && d.kind is string && d.kind in ['text', 'challenge', 'challenge_result']
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000
+        && (!('challengeJobId' in d) || (d.challengeJobId is string && d.challengeJobId.size() <= 64))
+        && (!('challengeJobTitle' in d) || (d.challengeJobTitle is string && d.challengeJobTitle.size() <= 64))
+        && (!('challengeJobIcon' in d) || (d.challengeJobIcon is string && d.challengeJobIcon.size() <= 16))
+        && (!('challengeMiniGame' in d) || isValidMiniGame(d.challengeMiniGame))
+        && (!('challengeScore' in d) || (d.challengeScore is number && d.challengeScore >= 0 && d.challengeScore <= 10000))
+        && (!('challengeStars' in d) || (d.challengeStars is number && d.challengeStars >= 0 && d.challengeStars <= 3))
+        && (!('challengeOpponentName' in d) || (d.challengeOpponentName is string && d.challengeOpponentName.size() <= 32))
+        && d.createdAt == request.time;
+    }
+
+    function isValidDirectChat(d) {
+      return d.participantA is string && isValidId(d.participantA)
+        && d.participantB is string && isValidId(d.participantB)
+        && d.participantA != d.participantB
+        && d.participantAName is string && d.participantAName.size() >= 1 && d.participantAName.size() <= 32
+        && d.participantBName is string && d.participantBName.size() >= 1 && d.participantBName.size() <= 32
+        && d.lastText is string && d.lastText.size() <= 240
+        && d.lastSenderUid is string && isValidId(d.lastSenderUid) && d.lastSenderUid == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    function isValidDirectMessage(d) {
+      return d.senderUid is string && isValidId(d.senderUid) && d.senderUid == request.auth.uid
+        && d.senderName is string && d.senderName.size() >= 1 && d.senderName.size() <= 32
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000
+        && d.createdAt == request.time;
+    }
+
+    function isValidFriendRequest(d) {
+      return d.senderUid is string && isValidId(d.senderUid)
+        && d.senderName is string && d.senderName.size() >= 1 && d.senderName.size() <= 32
+        && d.senderLevel is number && d.senderLevel >= 1 && d.senderLevel <= 999
+        && d.receiverUid is string && isValidId(d.receiverUid)
+        && d.receiverName is string && d.receiverName.size() >= 1 && d.receiverName.size() <= 32
+        && d.senderUid != d.receiverUid
+        && d.status is string && d.status in ['pending', 'accepted', 'declined']
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    function isValidDistrictHonorEntry(d) {
+      return d.uid is string && isValidId(d.uid) && d.uid == request.auth.uid
+        && isValidDistrict(d.districtId)
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 32
+        && d.donated is number && d.donated >= 0 && d.donated <= 1000000000
+        && d.businessesCount is number && d.businessesCount >= 0 && d.businessesCount <= 100
+        && d.score is number && d.score >= 0 && d.score <= 2000000000
+        && d.updatedAt == request.time;
+    }
+
+    function isValidPlayerSave(d) {
+      return d.uid is string && isValidId(d.uid) && d.uid == request.auth.uid
+        && d.money is number && d.money >= 0 && d.money <= 10000000000
+        && d.level is number && d.level >= 1 && d.level <= 999
+        && d.day is number && d.day >= 1 && d.day <= 100000
+        && d.totalEarned is number && d.totalEarned >= 0 && d.totalEarned <= 10000000000
+        && d.totalDonated is number && d.totalDonated >= 0 && d.totalDonated <= 1000000000
+        && d.bestTenderScore is number && d.bestTenderScore >= 0 && d.bestTenderScore <= 1000000
+        && d.updatedAt == request.time;
+    }
+
+    // 1. Public leaderboard / social profiles (non-PII only)
+    match /publicProfiles/{uid} {
+      allow get: if isValidId(uid) && resource.data.level >= 1;
+      allow list: if resource.data.points >= 0 || resource.data.weeklyPoints >= 0 || resource.data.level >= 1;
+      allow create: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'displayName', 'level', 'rankTitle', 'points', 'weeklyPoints', 'bestScore', 'gamesPlayed', 'district', 'badgeTier', 'totalDonated', 'businessesCount', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'level', 'rankTitle', 'points', 'weeklyPoints', 'bestScore', 'gamesPlayed', 'district', 'badgeTier', 'totalDonated', 'businessesCount', 'bossReachedDay', 'updatedAt'])
+        && isValidPublicProfile(incoming());
+      allow update: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'level', 'rankTitle', 'points', 'weeklyPoints', 'bestScore', 'gamesPlayed', 'district', 'badgeTier', 'totalDonated', 'businessesCount', 'bossReachedDay', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+    }
+
+    // 2. Global Adda Chat Room
+    match /chatRooms/adda/messages/{msgId} {
+      allow get: if isValidId(msgId) && isSignedIn() && resource.data.senderLevel >= 1;
+      allow list: if isSignedIn() && resource.data.createdAt > timestamp.date(2000, 1, 1);
+      allow create: if isVerified() && isValidId(msgId)
+        && incoming().keys().hasAll(['senderUid', 'senderName', 'senderLevel', 'kind', 'text', 'createdAt'])
+        && incoming().keys().hasOnly(['senderUid', 'senderName', 'senderLevel', 'kind', 'text', 'challengeJobId', 'challengeJobTitle', 'challengeJobIcon', 'challengeMiniGame', 'challengeScore', 'challengeStars', 'challengeOpponentName', 'createdAt'])
+        && isValidAddaMessage(incoming());
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(msgId) && existing().senderUid == request.auth.uid;
+    }
+
+    // 3. Private 1:1 Direct Chats
+    match /directChats/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn()
+        && (existing().participantA == request.auth.uid || existing().participantB == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.participantA == request.auth.uid || resource.data.participantB == request.auth.uid);
+      allow create: if isVerified() && isValidId(chatId)
+        && incoming().keys().hasAll(['participantA', 'participantB', 'participantAName', 'participantBName', 'lastText', 'lastSenderUid', 'updatedAt'])
+        && incoming().keys().hasOnly(['participantA', 'participantB', 'participantAName', 'participantBName', 'lastText', 'lastSenderUid', 'updatedAt'])
+        && isValidDirectChat(incoming())
+        && (incoming().participantA == request.auth.uid || incoming().participantB == request.auth.uid);
+      allow update: if isVerified() && isValidId(chatId)
+        && isValidDirectChat(incoming())
+        && (existing().participantA == request.auth.uid || existing().participantB == request.auth.uid)
+        && incoming().participantA == existing().participantA
+        && incoming().participantB == existing().participantB
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastText', 'lastSenderUid', 'participantAName', 'participantBName', 'updatedAt']);
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        allow get: if isValidId(chatId) && isValidId(msgId) && isSignedIn()
+          && (get(/databases/$(database)/documents/directChats/$(chatId)).data.participantA == request.auth.uid
+            || get(/databases/$(database)/documents/directChats/$(chatId)).data.participantB == request.auth.uid);
+        allow list: if isSignedIn()
+          && (get(/databases/$(database)/documents/directChats/$(chatId)).data.participantA == request.auth.uid
+            || get(/databases/$(database)/documents/directChats/$(chatId)).data.participantB == request.auth.uid);
+        allow create: if isVerified() && isValidId(chatId) && isValidId(msgId)
+          && incoming().keys().hasAll(['senderUid', 'senderName', 'text', 'createdAt'])
+          && incoming().keys().hasOnly(['senderUid', 'senderName', 'text', 'createdAt'])
+          && isValidDirectMessage(incoming())
+          && exists(/databases/$(database)/documents/directChats/$(chatId))
+          && (get(/databases/$(database)/documents/directChats/$(chatId)).data.participantA == request.auth.uid
+            || get(/databases/$(database)/documents/directChats/$(chatId)).data.participantB == request.auth.uid);
+        allow update, delete: if false;
+      }
+    }
+
+    // 4. Friend / DM Requests
+    match /friendRequests/{reqId} {
+      allow get: if isValidId(reqId) && isSignedIn()
+        && (existing().senderUid == request.auth.uid || existing().receiverUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.senderUid == request.auth.uid || resource.data.receiverUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(reqId)
+        && incoming().keys().hasAll(['senderUid', 'senderName', 'senderLevel', 'receiverUid', 'receiverName', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['senderUid', 'senderName', 'senderLevel', 'receiverUid', 'receiverName', 'status', 'createdAt', 'updatedAt'])
+        && isValidFriendRequest(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/publicProfiles/$(incoming().receiverUid));
+      allow update: if isVerified() && isValidId(reqId)
+        && isValidFriendRequest(incoming())
+        && existing().receiverUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status in ['accepted', 'declined']
+        && incoming().senderUid == existing().senderUid
+        && incoming().receiverUid == existing().receiverUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(reqId)
+        && (existing().senderUid == request.auth.uid || existing().receiverUid == request.auth.uid);
+    }
+
+    // 5. District Honor Entries (per-player own document prevents griefing)
+    match /districtHonors/{districtId}/entries/{uid} {
+      allow get: if isValidId(districtId) && isValidId(uid) && isValidDistrict(districtId) && resource.data.score >= 0;
+      allow list: if isValidDistrict(districtId) && resource.data.score >= 0;
+      allow create: if isVerified() && isValidId(districtId) && isValidId(uid)
+        && isValidDistrict(districtId) && uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'districtId', 'displayName', 'donated', 'businessesCount', 'score', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'districtId', 'displayName', 'donated', 'businessesCount', 'score', 'updatedAt'])
+        && isValidDistrictHonorEntry(incoming())
+        && incoming().districtId == districtId;
+      allow update: if isVerified() && isValidId(districtId) && isValidId(uid)
+        && isValidDistrict(districtId) && uid == request.auth.uid
+        && isValidDistrictHonorEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().districtId == existing().districtId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'donated', 'businessesCount', 'score', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(districtId) && isValidId(uid) && uid == request.auth.uid;
+    }
+
+    // 6. Private Player Cloud Save Summary (owner-only)
+    match /saves/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && uid == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && incoming().keys().hasAll(['uid', 'money', 'level', 'day', 'totalEarned', 'totalDonated', 'bestTenderScore', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'money', 'level', 'day', 'totalEarned', 'totalDonated', 'bestTenderScore', 'updatedAt'])
+        && isValidPlayerSave(incoming());
+      allow update: if isVerified() && isValidId(uid) && uid == request.auth.uid
+        && isValidPlayerSave(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['money', 'level', 'day', 'totalEarned', 'totalDonated', 'bestTenderScore', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(uid) && uid == request.auth.uid;
+    }
+  }
+}

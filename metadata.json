@@ -1,0 +1,6 @@
+{
+  "name": "Kamla — Dhaka Life Simulator",
+  "description": "কামলা খাট, টাকা কামা! A vibrant Bangladeshi rickshaw-art life simulator set across 12 iconic Dhaka neighborhoods with job mini-games, transit map, markets, clinics, and businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

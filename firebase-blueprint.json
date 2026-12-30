@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public non-PII leaderboard and social profile projection for a player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "level": { "type": "number" },
+        "rankTitle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "points": { "type": "number" },
+        "weeklyPoints": { "type": "number" },
+        "bestScore": { "type": "number" },
+        "gamesPlayed": { "type": "number" },
+        "district": {
+          "type": "string",
+          "enum": ["uttara", "mirpur", "gulshan", "gabtoli", "karwan", "fdc", "kamalapur", "newmarket", "tsc", "motijheel", "olddhaka", "sadarghat"]
+        },
+        "badgeTier": { "type": "string", "enum": ["bronze", "silver", "gold", "diamond"] },
+        "totalDonated": { "type": "number" },
+        "businessesCount": { "type": "number" },
+        "bossReachedDay": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "level", "rankTitle", "points", "weeklyPoints", "bestScore", "gamesPlayed", "district", "badgeTier", "totalDonated", "businessesCount", "updatedAt"]
+    },
+    "AddaMessage": {
+      "title": "AddaMessage",
+      "description": "A message or mini-game challenge card in the global Adda chat room.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "senderLevel": { "type": "number" },
+        "kind": { "type": "string", "enum": ["text", "challenge", "challenge_result"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "challengeJobId": { "type": "string", "maxLength": 64 },
+        "challengeJobTitle": { "type": "string", "maxLength": 64 },
+        "challengeJobIcon": { "type": "string", "maxLength": 16 },
+        "challengeMiniGame": { "type": "string", "enum": ["thief", "tea", "math", "delivery", "timing", "scanner", "metro", "sorting", "match"] },
+        "challengeScore": { "type": "number" },
+        "challengeStars": { "type": "number" },
+        "challengeOpponentName": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderLevel", "kind", "text", "createdAt"]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "Metadata for a private 1:1 conversation between two players.",
+      "type": "object",
+      "properties": {
+        "participantA": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantB": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantAName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "participantBName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "lastText": { "type": "string", "maxLength": 240 },
+        "lastSenderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantA", "participantB", "participantAName", "participantBName", "lastText", "lastSenderUid", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "A single message within a private 1:1 chat thread.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "createdAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "A direct message / friend request between two players.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "senderLevel": { "type": "number" },
+        "receiverUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderLevel", "receiverUid", "receiverName", "status", "createdAt", "updatedAt"]
+    },
+    "DistrictHonorEntry": {
+      "title": "DistrictHonorEntry",
+      "description": "Per-player ownership and donation contribution inside a Dhaka district.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "districtId": {
+          "type": "string",
+          "enum": ["uttara", "mirpur", "gulshan", "gabtoli", "karwan", "fdc", "kamalapur", "newmarket", "tsc", "motijheel", "olddhaka", "sadarghat"]
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "donated": { "type": "number" },
+        "businessesCount": { "type": "number" },
+        "score": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "districtId", "displayName", "donated", "businessesCount", "score", "updatedAt"]
+    },
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Private cloud save snapshot owned exclusively by the player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "money": { "type": "number" },
+        "level": { "type": "number" },
+        "day": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "totalDonated": { "type": "number" },
+        "bestTenderScore": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "money", "level", "day", "totalEarned", "totalDonated", "bestTenderScore", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/publicProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public leaderboard, Weekly League, Hall of Fame, and player search projection."
+    },
+    "/chatRooms/adda/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AddaMessage" },
+      "description": "Global Adda group chat and playable challenge cards."
+    },
+    "/directChats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "1:1 private conversation header."
+    },
+    "/directChats/{chatId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Messages inside a 1:1 private conversation."
+    },
+    "/friendRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "DM/friend requests between players."
+    },
+    "/districtHonors/{districtId}/entries/{uid}": {
+      "schema": { "$ref": "#/entities/DistrictHonorEntry" },
+      "description": "Per-player donation and business score for District King standings."
+    },
+    "/saves/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Private cloud save summary owned exclusively by each player."
+    }
+  }
+}
